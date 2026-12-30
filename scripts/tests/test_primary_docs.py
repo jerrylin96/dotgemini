@@ -1,4 +1,4 @@
-"""Verify primary documentation (AGENTS.md, GEMINI.md, README.md) and relative links."""
+"""Verify primary documentation (AGENTS.md, README.md), rule deduplication, and relative links."""
 
 import os
 import re
@@ -11,19 +11,20 @@ def test_primary_docs_consistency_and_links():
     gemini_path = os.path.join(WORKTREE_ROOT, "GEMINI.md")
     readme_path = os.path.join(WORKTREE_ROOT, "README.md")
 
-    assert os.path.islink(gemini_path), "GEMINI.md must be a symbolic link"
-    assert os.readlink(gemini_path) == "AGENTS.md", "GEMINI.md must point to AGENTS.md"
+    # GEMINI.md symlink must stay absent so Antigravity does not double-inject AGENTS.md
+    assert not os.path.lexists(gemini_path), (
+        "GEMINI.md must not exist; Antigravity loads AGENTS.md natively and a symlink causes duplicate injection"
+    )
 
     with open(agents_path, "r", encoding="utf-8") as f:
         agents = f.read()
     with open(readme_path, "r", encoding="utf-8") as f:
         readme = f.read()
 
-    # Obsolete bureaucratic skills and legacy /signoff alias must stay absent
-    assert "make-feature" not in agents
-    assert "make-feature" not in readme
-    assert "`/signoff`" not in agents
-    assert "`/signoff`" not in readme
+    # Obsolete skills and legacy /signoff alias must stay absent
+    for obsolete in ("make-feature", "`/signoff`", "google-workspace", "timeline-postmortem", "session-sync"):
+        assert obsolete not in agents, f"Obsolete reference {obsolete!r} found in AGENTS.md"
+        assert obsolete not in readme, f"Obsolete reference {obsolete!r} found in README.md"
     assert "[signoff/SKILL.md]" not in agents
 
     # Opt-in git-signoff remains discoverable

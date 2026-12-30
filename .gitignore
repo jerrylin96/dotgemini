@@ -6,7 +6,8 @@ antigravity-browser-profile/
 antigravity-cli/
 antigravity-ide/
 antigravity/
-config/
+config/*
+!config/skills.json
 history/
 projects.json
 settings.json

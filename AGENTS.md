@@ -1,6 +1,6 @@
 # Global Agent Guide
 
-Primary engineering defaults, style rules, and tool conventions for AI agents across sessions (`AGENTS.md`, aliased as `GEMINI.md`).
+Primary engineering defaults, style rules, and tool conventions for AI agents across sessions (`AGENTS.md`).
 
 ---
 
@@ -40,8 +40,8 @@ Scale ceremony to blast radius instead of forcing uniform gates on every edit.
 
 ### Branch & Worktree Safety
 * **Never mutate protected branches directly:** Do not commit or merge directly on `main`, `master`, `develop`, or `release/*`.
-* **Respect existing worktrees and feature branches:** If already inside a user-created worktree or non-protected feature branch, **edit in place**—never create nested worktrees. If currently on a protected branch when repository edits are needed, create an isolated worktree (`git worktree add -b gemini/<slug> ~/.gemini/tmp/worktrees/gemini_<slug>`) or ask the user.
-* **Human owns integration:** Creating PRs and merging into target integration branches is always performed by the human engineer. Agents may rebase/sync feature branches (`git fetch origin && git rebase origin/<base>`) when needed.
+* **Respect existing worktrees and feature branches:** If already inside a user-created worktree or non-protected feature branch, **edit in place**—never create nested worktrees. If currently on a protected branch when repository edits are needed, create a feature branch or isolated worktree (`git worktree add -b gemini/<slug> ~/.gemini/tmp/worktrees/gemini_<slug>`) or ask the user.
+* **Human owns merges:** Never merge into protected branches autonomously. Open draft PRs only when requested (or from remote sessions for review). Agents may rebase/sync feature branches (`git fetch origin && git rebase origin/<base>`) when needed.
 
 ### Complexity Tiers
 * **Trivial** (typos, docs, config tweaks, obvious <=30 LoC fixes): Edit in place (off protected branch), run relevant tests/linter, report diff. Zero planning artifacts or subagents.
@@ -55,22 +55,22 @@ Scale ceremony to blast radius instead of forcing uniform gates on every edit.
 * **Empirical Grounding (Zero Hallucinated Claims):** Never claim tests pass, builds/LaTeX compile, functions exist, or schemas match without fresh execution output or line-numbered `view_file`/`read_file` citations in context. Never report a speedup, latency/throughput claim, or benchmark comparison for a changeset without invoking `benchmark-checklist` (does not apply to general prose merely mentioning perf terms).
   * **Verbatim Quotation & Truncation Circuit Breaker:** Every fenced `diff` or code block cited as empirical truth MUST match untruncated output byte-for-byte. If any output indicates truncation (`<truncated`, `... output truncated ...`, `observation too long`, `stdout_truncated`, or unviewed `view_file` pagination), you are strictly forbidden from guessing, paraphrasing, or reciting content from the unviewed region—read the remaining lines via `view_file` or write targeted output to `<appDataDir>/brain/<conversation-id>/scratch/` and read through EOF.
 * **Surface Assumptions & Push Back:** State material assumptions explicitly before non-trivial work; stop and ask when specs conflict; push back with a cleaner alternative when a requested design has concrete correctness, security, performance, or YAGNI flaws.
+* **Subagent Context Handoff:** Subagents start fresh. Pass a brief summary of goal, active constraints, relevant file paths, and prior decisions—never paste secrets, tokens, `.env` contents, or raw terminal dumps.
 
 ---
 
 ## 4. On-Demand Skills (`~/.gemini/skills/`)
 
+Use native Antigravity plugins (`gcalendar`, `gdocs`, `gdrive`, `gmail`, `gsheets`, `gslides`, `github`) directly for Google Workspace and GitHub tasks. Custom skills live in `skills/` (indexed for App and IDE via `config/skills.json`):
+
 * [adversarial-review/SKILL.md](skills/adversarial-review/SKILL.md) — Isolated worktree diff, test, LaTeX, and scientific code review (`/adversarial-review`).
 * [explain-diff/SKILL.md](skills/explain-diff/SKILL.md) — Interactive, read-only diff walkthrough across topic-by-topic, commit-by-commit, and file-by-file lenses (`/explain-diff`).
-* [codebase-audit/SKILL.md](skills/codebase-audit/SKILL.md) — Multi-agent parallel cluster audit for >300 LoC diffs and whole-repo sweeps (`/codebase-audit`).
-* [codebase-map/SKILL.md](skills/codebase-map/SKILL.md) — Multi-agent polyglot architecture discovery and entrypoint mapping (`/codebase-map`).
-* [catchmeup/SKILL.md](skills/catchmeup/SKILL.md) — Executive time-window git activity summary (`1d`, `1w`, `2w`, `1mo`) (`/catchmeup`).
+* [codebase-audit/SKILL.md](skills/codebase-audit/SKILL.md) — Parallel multi-agent audit and cross-boundary blast-radius review for >300 LoC diffs and whole repos (`/codebase-audit`).
+* [codebase-map/SKILL.md](skills/codebase-map/SKILL.md) — Parallel multi-agent architecture discovery and living `codebase_map.md` generator (`/codebase-map`).
+* [catchmeup/SKILL.md](skills/catchmeup/SKILL.md) — Executive time-window git activity summary (`1d`, `1w`, `2w`, `1mo`) with signoff trailer auditing (`/catchmeup`).
 * [benchmark-checklist/SKILL.md](skills/benchmark-checklist/SKILL.md) — Mandatory verification checklist before running benchmarks or reporting changeset speedups, latency/throughput claims, or perf regressions.
 * [math-proof-audit/SKILL.md](skills/math-proof-audit/SKILL.md) — Verify mathematical/statistical code against formal LaTeX derivations and numerical checks (`/showproof`).
 * [prose-editor/SKILL.md](skills/prose-editor/SKILL.md) — Advisory prose/paper/doc review using validated Suggestion Cards and `--unslop` cleanup (`/edit-prose`, `/prose`).
-* [google-workspace/SKILL.md](skills/google-workspace/SKILL.md) — Manage Google Calendar, Google Tasks, and Google Docs timelines. Activate automatically when asked to schedule focus time, manage deadlines, or build calendar timelines.
-* [timeline-postmortem/SKILL.md](skills/timeline-postmortem/SKILL.md) — Root-cause 5-Whys postmortems, pre-mortem forecasting, and buffered rescheduling (`/postmortem`).
-* [session-sync/SKILL.md](skills/session-sync/SKILL.md) — Sync or restore Antigravity CLI conversation sessions across machines via Git refs.
 * [git-signoff/SKILL.md](skills/git-signoff/SKILL.md) — Optional Socratic comprehension interview and GSA trailer attestation (`/git-signoff`, `--explain`, `--practice`). Invoke only when explicitly requested or required by target repository CI.
 
 ---
@@ -97,11 +97,3 @@ To avoid polluting global Python installations or colliding across concurrent wo
 
 * **Session artifacts stay ephemeral:** Keep plans, scratch notes, and review summaries in `<appDataDir>/brain/<conversation-id>/` (never commit session planning artifacts to Git branches or dump feature reviews into Obsidian).
 * **Obsidian Vault scope:** Reserved strictly for durable project assets—living architecture maps, project roadmaps, math proof references, and incident postmortems—under `Projects/<project-name>/` (resolved via `ANTIGRAVITY_OBSIDIAN_VAULT`, `"obsidian_vault_path"` in `~/.gemini/antigravity-cli/settings.json`, `~/Desktop/antigravity_vault`, `~/Documents/antigravity_vault`, or gitignored `artifacts/` fallback).
-
----
-
-## 8. Subagent Delegation
-
-* **Types:** Use `research` for read-only codebase exploration/static analysis; use `self` when running tests, setting up envs, or editing files.
-* **Workspaces:** `inherit` (default, shares current directory—use for read-only or single sequential writer), `share` (linked git worktree—use for lightweight branch isolation), `branch` (isolated clone—required for concurrent writers so checkouts never clobber).
-* **Context handoff:** Subagents start with fresh context. Pass a brief summary of goal, active constraints, relevant file paths, and prior decisions (never paste secrets, tokens, `.env` contents, or raw terminal dumps).
