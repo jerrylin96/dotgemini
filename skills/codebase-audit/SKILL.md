@@ -9,7 +9,7 @@ Partition large diffs (>300 LoC or >5 files) or whole repositories into function
 
 ## Fast-Path Gate
 
-Check scope first (`git diff --stat <base>...HEAD` for branch diffs, or repository file listing for `--repo`). If a diff is `<300` lines and `<=3` files, do not spawn multiple subagents; delegate directly to [`adversarial-review`](../adversarial-review/SKILL.md).
+Check scope first (`git diff --stat <base>...HEAD` for branch diffs, or repository file listing for `--repo`). If a diff is `<=300` lines and `<=5` files, do not spawn multiple subagents; delegate directly to [`adversarial-review`](../adversarial-review/SKILL.md).
 
 ## Workflow
 
